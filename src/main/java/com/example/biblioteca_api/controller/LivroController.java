@@ -2,6 +2,7 @@ package com.example.biblioteca_api.controller;
 
 import com.example.biblioteca_api.dto.LivroRequest;
 import com.example.biblioteca_api.dto.LivroResponse;
+import com.example.biblioteca_api.dto.LivroResumoResponse;
 import com.example.biblioteca_api.service.LivroService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -41,9 +41,8 @@ public class LivroController {
     }
 
     @GetMapping
-    public List<LivroResponse> listar(@RequestParam(required = false) String autor,
-                                      @RequestParam(required = false) Boolean disponivel) {
-        return livroService.listar(autor, disponivel);
+    public List<LivroResumoResponse> listar() {
+        return livroService.listar();
     }
 
     @GetMapping("/{id}")

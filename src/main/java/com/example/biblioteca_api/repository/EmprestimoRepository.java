@@ -1,28 +1,24 @@
 package com.example.biblioteca_api.repository;
 
 import com.example.biblioteca_api.model.Emprestimo;
+import com.example.biblioteca_api.model.StatusEmprestimo;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
-public interface EmprestimoRepository {
+public interface EmprestimoRepository extends JpaRepository<Emprestimo, Long> {
 
-    List<Emprestimo> findAll();
+    List<Emprestimo> findByStatusAndDataPrevistaDevolucaoBefore(StatusEmprestimo status, LocalDate data);
 
-    Optional<Emprestimo> findById(Long id);
+    long countByLivroIdAndStatus(Long livroId, StatusEmprestimo status);
 
-    Emprestimo save(Emprestimo emprestimo);
+    long countByLeitorIdAndStatus(Long leitorId, StatusEmprestimo status);
 
-    List<Emprestimo> findByDataDevolucaoIsNullAndDataPrevistaDevolucaoBefore(LocalDate data);
+    boolean existsByLivroIdAndStatus(Long livroId, StatusEmprestimo status);
 
-    long countByLivroIdAndDataDevolucaoIsNull(Long livroId);
+    boolean existsByLeitorIdAndStatus(Long leitorId, StatusEmprestimo status);
 
-    long countByLeitorIdAndDataDevolucaoIsNull(Long leitorId);
-
-    boolean existsByLivroIdAndDataDevolucaoIsNull(Long livroId);
-
-    boolean existsByLeitorIdAndDataDevolucaoIsNull(Long leitorId);
-
-    boolean existsByLeitorIdAndDataDevolucaoIsNullAndDataPrevistaDevolucaoBefore(Long leitorId, LocalDate data);
+    boolean existsByLeitorIdAndStatusAndDataPrevistaDevolucaoBefore(Long leitorId, StatusEmprestimo status,
+                                                                     LocalDate data);
 }

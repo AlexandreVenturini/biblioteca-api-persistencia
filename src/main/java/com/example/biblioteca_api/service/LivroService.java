@@ -9,6 +9,7 @@ import com.example.biblioteca_api.exception.RecursoNaoEncontradoException;
 import com.example.biblioteca_api.model.Autor;
 import com.example.biblioteca_api.model.Categoria;
 import com.example.biblioteca_api.model.Livro;
+import com.example.biblioteca_api.model.StatusEmprestimo;
 import com.example.biblioteca_api.repository.AutorRepository;
 import com.example.biblioteca_api.repository.CategoriaRepository;
 import com.example.biblioteca_api.repository.EmprestimoRepository;
@@ -79,7 +80,7 @@ public class LivroService {
     @Transactional
     public void remover(Long id) {
         Livro livro = buscarLivro(id);
-        if (emprestimoRepository.existsByLivroIdAndDataDevolucaoIsNull(id)) {
+        if (emprestimoRepository.existsByLivroIdAndStatus(id, StatusEmprestimo.ATIVO)) {
             throw new ConflitoException("O livro " + livro.getTitulo()
                     + " possui empréstimo ativo e não pode ser removido");
         }

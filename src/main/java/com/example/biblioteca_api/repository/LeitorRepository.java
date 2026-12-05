@@ -1,21 +1,9 @@
 package com.example.biblioteca_api.repository;
 
 import com.example.biblioteca_api.model.Leitor;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
-import java.util.Optional;
-
-public interface LeitorRepository {
-
-    List<Leitor> findAll();
-
-    Optional<Leitor> findById(Long id);
-
-    Leitor save(Leitor leitor);
-
-    void deleteById(Long id);
-
-    boolean existsById(Long id);
+public interface LeitorRepository extends JpaRepository<Leitor, Long> {
 
     boolean existsByEmailIgnoreCase(String email);
 

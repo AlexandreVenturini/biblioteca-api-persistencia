@@ -5,10 +5,11 @@ import com.example.biblioteca_api.dto.AutorResponse;
 import com.example.biblioteca_api.model.Autor;
 import com.example.biblioteca_api.repository.AutorRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -18,14 +19,12 @@ public class AutorService {
 
     private final AutorRepository autorRepository;
 
-    public List<AutorResponse> listar(String nome) {
-        List<Autor> autores = Objects.isNull(nome)
-                ? autorRepository.findAll()
-                : autorRepository.findByNomeContainingIgnoreCase(nome);
+    public Page<AutorResponse> listar(String nome, Pageable pageable) {
+        Page<Autor> autores = Objects.isNull(nome)
+                ? autorRepository.findAll(pageable)
+                : autorRepository.findByNomeContainingIgnoreCase(nome, pageable);
 
-        return autores.stream()
-                .map(AutorResponse::de)
-                .toList();
+        return autores.map(AutorResponse::de);
     }
 
     @Transactional

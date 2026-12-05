@@ -17,6 +17,11 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        default_batch_fetch_size: ${HIBERNATE_BATCH_FETCH_SIZE:50}
+  data:
+    web:
+      pageable:
+        max-page-size: ${PAGINACAO_TAMANHO_MAXIMO:50}
   flyway:
     enabled: true
     locations: classpath:db/migration

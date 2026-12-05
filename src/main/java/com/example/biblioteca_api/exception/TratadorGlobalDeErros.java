@@ -58,7 +58,7 @@ public class TratadorGlobalDeErros extends ResponseEntityExceptionHandler {
         Map<String, String> erros = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,
-                        erro -> Objects.requireNonNullElse(erro.getDefaultMessage(), "inválido"),
+                        this::mensagemDoCampo,
                         (primeira, segunda) -> primeira));
 
         ProblemDetail problema = ex.getBody();
@@ -67,6 +67,14 @@ public class TratadorGlobalDeErros extends ResponseEntityExceptionHandler {
         problema.setProperty("erros", erros);
 
         return ResponseEntity.badRequest().body(problema);
+    }
+
+    private String mensagemDoCampo(FieldError erro) {
+        if (erro.isBindingFailure()) {
+            return "Valor inválido: " + erro.getRejectedValue();
+        }
+
+        return Objects.requireNonNullElse(erro.getDefaultMessage(), "inválido");
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.example.biblioteca_api.service;
 
+import com.example.biblioteca_api.dto.LivroFiltro;
 import com.example.biblioteca_api.dto.LivroRequest;
 import com.example.biblioteca_api.dto.LivroResponse;
 import com.example.biblioteca_api.dto.LivroResumoResponse;
@@ -12,7 +13,10 @@ import com.example.biblioteca_api.repository.AutorRepository;
 import com.example.biblioteca_api.repository.CategoriaRepository;
 import com.example.biblioteca_api.repository.EmprestimoRepository;
 import com.example.biblioteca_api.repository.LivroRepository;
+import com.example.biblioteca_api.repository.LivroSpecifications;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,10 +35,9 @@ public class LivroService {
     private final AutorRepository autorRepository;
     private final EmprestimoRepository emprestimoRepository;
 
-    public List<LivroResumoResponse> listar() {
-        return livroRepository.findAll().stream()
-                .map(LivroResumoResponse::de)
-                .toList();
+    public Page<LivroResumoResponse> listar(LivroFiltro filtro, Pageable pageable) {
+        return livroRepository.findAll(LivroSpecifications.comFiltro(filtro), pageable)
+                .map(LivroResumoResponse::de);
     }
 
     public LivroResponse buscarPorId(Long id) {

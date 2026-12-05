@@ -5,6 +5,9 @@ import com.example.biblioteca_api.dto.AutorResponse;
 import com.example.biblioteca_api.service.AutorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/autores")
@@ -36,7 +38,8 @@ public class AutorController {
     }
 
     @GetMapping
-    public List<AutorResponse> listar(@RequestParam(required = false) String nome) {
-        return autorService.listar(nome);
+    public PagedModel<AutorResponse> listar(@RequestParam(required = false) String nome,
+                                            @PageableDefault(sort = "nome") Pageable pageable) {
+        return new PagedModel<>(autorService.listar(nome, pageable));
     }
 }

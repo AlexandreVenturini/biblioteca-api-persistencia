@@ -8,10 +8,10 @@ import com.example.biblioteca_api.model.Categoria;
 import com.example.biblioteca_api.repository.CategoriaRepository;
 import com.example.biblioteca_api.repository.LivroRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -21,10 +21,9 @@ public class CategoriaService {
     private final CategoriaRepository categoriaRepository;
     private final LivroRepository livroRepository;
 
-    public List<CategoriaResponse> listar() {
-        return categoriaRepository.findAll().stream()
-                .map(CategoriaResponse::de)
-                .toList();
+    public Page<CategoriaResponse> listar(Pageable pageable) {
+        return categoriaRepository.findAll(pageable)
+                .map(CategoriaResponse::de);
     }
 
     @Transactional

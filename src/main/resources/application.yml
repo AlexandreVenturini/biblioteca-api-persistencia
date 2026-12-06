@@ -36,3 +36,5 @@ biblioteca:
       prazo-dias: ${POLITICA_PROFESSOR_PRAZO_DIAS:14}
       limite-emprestimos: ${POLITICA_PROFESSOR_LIMITE_EMPRESTIMOS:5}
       multa-diaria: ${POLITICA_PROFESSOR_MULTA_DIARIA:0.50}
+  relatorios:
+    limite-padrao: ${RELATORIO_LIMITE_PADRAO:5}

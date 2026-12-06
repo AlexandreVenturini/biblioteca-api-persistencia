@@ -1,0 +1,1 @@
+ALTER TABLE leitor ADD COLUMN telefone VARCHAR(11);

@@ -1,5 +1,6 @@
 package com.example.biblioteca_api.service;
 
+import com.example.biblioteca_api.dto.EmprestimoFiltro;
 import com.example.biblioteca_api.dto.EmprestimoRequest;
 import com.example.biblioteca_api.dto.EmprestimoResponse;
 import com.example.biblioteca_api.exception.ConflitoException;
@@ -7,12 +8,17 @@ import com.example.biblioteca_api.exception.RecursoNaoEncontradoException;
 import com.example.biblioteca_api.model.Emprestimo;
 import com.example.biblioteca_api.model.Leitor;
 import com.example.biblioteca_api.model.Livro;
+import com.example.biblioteca_api.model.StatusEmprestimo;
 import com.example.biblioteca_api.model.TipoLeitor;
 import com.example.biblioteca_api.repository.EmprestimoRepository;
+import com.example.biblioteca_api.repository.EmprestimoSpecifications;
 import com.example.biblioteca_api.repository.LeitorRepository;
 import com.example.biblioteca_api.repository.LivroRepository;
 import com.example.biblioteca_api.service.politica.PoliticaEmprestimo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -21,11 +27,11 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional(readOnly = true)
 public class EmprestimoService {
 
     private final EmprestimoRepository emprestimoRepository;
@@ -47,6 +53,7 @@ public class EmprestimoService {
         this.clock = clock;
     }
 
+    @Transactional
     public EmprestimoResponse realizar(EmprestimoRequest request) {
         Livro livro = livroRepository.findById(request.livroId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Livro", request.livroId()));
@@ -55,73 +62,67 @@ public class EmprestimoService {
         PoliticaEmprestimo politica = politicas.get(leitor.getTipo());
         LocalDate hoje = LocalDate.now(clock);
 
-        if (emprestimoRepository.existsByLeitorIdAndDataDevolucaoIsNullAndDataPrevistaDevolucaoBefore(leitor.getId(), hoje)) {
+        if (emprestimoRepository.existsByLeitorIdAndStatusAndDataPrevistaDevolucaoBefore(leitor.getId(),
+                StatusEmprestimo.ATIVO, hoje)) {
             throw new ConflitoException("O leitor " + leitor.getNome()
                     + " possui empréstimo atrasado e não pode fazer novo empréstimo");
         }
-        if (emprestimoRepository.countByLeitorIdAndDataDevolucaoIsNull(leitor.getId()) >= politica.limiteEmprestimos()) {
+        if (emprestimoRepository.countByLeitorIdAndStatus(leitor.getId(), StatusEmprestimo.ATIVO)
+                >= politica.limiteEmprestimos()) {
             throw new ConflitoException("O leitor " + leitor.getNome() + " atingiu o limite de "
                     + politica.limiteEmprestimos() + " empréstimos ativos");
         }
-        if (emprestimoRepository.countByLivroIdAndDataDevolucaoIsNull(livro.getId()) >= livro.getQuantidadeTotal()) {
+        if (!livro.possuiExemplarDisponivel()) {
             throw new ConflitoException("O livro " + livro.getTitulo() + " não possui exemplar disponível");
         }
 
-        Emprestimo emprestimo = new Emprestimo(null, livro.getId(), leitor.getId(), hoje,
-                hoje.plusDays(politica.prazoEmDias()), null, BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        livro.emprestarExemplar();
+        Emprestimo emprestimo = new Emprestimo();
+        emprestimo.setLivro(livro);
+        emprestimo.setLeitor(leitor);
+        emprestimo.setDataEmprestimo(hoje);
+        emprestimo.setDataPrevistaDevolucao(hoje.plusDays(politica.prazoEmDias()));
+        emprestimo.setMulta(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        emprestimo.setStatus(StatusEmprestimo.ATIVO);
 
-        return paraResponse(emprestimoRepository.save(emprestimo));
+        return EmprestimoResponse.de(emprestimoRepository.save(emprestimo));
     }
 
-    public List<EmprestimoResponse> listar(Long leitorId, Boolean ativos) {
-        return emprestimoRepository.findAll().stream()
-                .filter(emprestimo -> Objects.isNull(leitorId) || emprestimo.getLeitorId().equals(leitorId))
-                .filter(emprestimo -> !Boolean.TRUE.equals(ativos) || emprestimo.isAtivo())
-                .map(this::paraResponse)
-                .toList();
+    public Page<EmprestimoResponse> listar(EmprestimoFiltro filtro, Pageable pageable) {
+        return emprestimoRepository.findAll(EmprestimoSpecifications.comFiltro(filtro), pageable)
+                .map(EmprestimoResponse::de);
     }
 
     public EmprestimoResponse buscarPorId(Long id) {
-        return paraResponse(buscarEmprestimo(id));
+        return EmprestimoResponse.de(buscarEmprestimo(id));
     }
 
+    @Transactional
     public EmprestimoResponse devolver(Long id) {
         Emprestimo emprestimo = buscarEmprestimo(id);
         if (!emprestimo.isAtivo()) {
             throw new ConflitoException("O empréstimo " + id + " já foi devolvido");
         }
-        Leitor leitor = leitorRepository.findById(emprestimo.getLeitorId())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Leitor", emprestimo.getLeitorId()));
-        PoliticaEmprestimo politica = politicas.get(leitor.getTipo());
+        PoliticaEmprestimo politica = politicas.get(emprestimo.getLeitor().getTipo());
         LocalDate hoje = LocalDate.now(clock);
         long diasAtraso = ChronoUnit.DAYS.between(emprestimo.getDataPrevistaDevolucao(), hoje);
 
         emprestimo.setDataDevolucao(hoje);
         emprestimo.setMulta(politica.calcularMulta(diasAtraso));
+        emprestimo.setStatus(StatusEmprestimo.DEVOLVIDO);
+        emprestimo.getLivro().devolverExemplar();
 
-        return paraResponse(emprestimoRepository.save(emprestimo));
+        return EmprestimoResponse.de(emprestimo);
     }
 
-    public List<EmprestimoResponse> listarAtrasados() {
-        return emprestimoRepository.findByDataDevolucaoIsNullAndDataPrevistaDevolucaoBefore(LocalDate.now(clock))
-                .stream()
-                .map(this::paraResponse)
-                .toList();
+    public Page<EmprestimoResponse> listarAtrasados(Pageable pageable) {
+        return emprestimoRepository.findByStatusAndDataPrevistaDevolucaoBefore(StatusEmprestimo.ATIVO,
+                        LocalDate.now(clock), pageable)
+                .map(EmprestimoResponse::de);
     }
 
     private Emprestimo buscarEmprestimo(Long id) {
-        return emprestimoRepository.findById(id)
+        return emprestimoRepository.findDetalhadoById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Empréstimo", id));
-    }
-
-    private EmprestimoResponse paraResponse(Emprestimo emprestimo) {
-        String titulo = livroRepository.findById(emprestimo.getLivroId())
-                .map(Livro::getTitulo)
-                .orElse(null);
-        String leitor = leitorRepository.findById(emprestimo.getLeitorId())
-                .map(Leitor::getNome)
-                .orElse(null);
-
-        return EmprestimoResponse.de(emprestimo, titulo, leitor);
     }
 }

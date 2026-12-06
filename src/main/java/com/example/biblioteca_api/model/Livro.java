@@ -28,6 +28,8 @@ import java.util.Set;
 @Table(name = "livro")
 public class Livro {
 
+    private static final int SEM_EXEMPLARES = 0;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -67,6 +69,18 @@ public class Livro {
 
     public int getQuantidadeEmprestada() {
         return quantidadeTotal - quantidadeDisponivel;
+    }
+
+    public boolean possuiExemplarDisponivel() {
+        return quantidadeDisponivel > SEM_EXEMPLARES;
+    }
+
+    public void emprestarExemplar() {
+        quantidadeDisponivel--;
+    }
+
+    public void devolverExemplar() {
+        quantidadeDisponivel++;
     }
 
     public void alterarQuantidadeTotal(int novaQuantidadeTotal) {

@@ -8,6 +8,7 @@ import com.example.biblioteca_api.exception.ConflitoException;
 import com.example.biblioteca_api.exception.RecursoNaoEncontradoException;
 import com.example.biblioteca_api.model.Endereco;
 import com.example.biblioteca_api.model.Leitor;
+import com.example.biblioteca_api.model.StatusEmprestimo;
 import com.example.biblioteca_api.repository.EmprestimoRepository;
 import com.example.biblioteca_api.repository.LeitorRepository;
 import com.example.biblioteca_api.repository.LeitorSpecifications;
@@ -59,7 +60,7 @@ public class LeitorService {
     @Transactional
     public void remover(Long id) {
         Leitor leitor = buscarLeitor(id);
-        if (emprestimoRepository.existsByLeitorIdAndDataDevolucaoIsNull(id)) {
+        if (emprestimoRepository.existsByLeitorIdAndStatus(id, StatusEmprestimo.ATIVO)) {
             throw new ConflitoException("O leitor " + leitor.getNome()
                     + " possui empréstimo ativo e não pode ser removido");
         }

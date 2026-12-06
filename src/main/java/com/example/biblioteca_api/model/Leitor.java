@@ -33,6 +33,9 @@ public class Leitor {
     @Column(nullable = false, unique = true, length = 120)
     private String email;
 
+    @Column(length = 11)
+    private String telefone;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TipoLeitor tipo;

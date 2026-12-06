@@ -70,6 +70,7 @@ public class LeitorService {
     private void preencher(Leitor leitor, LeitorRequest request) {
         leitor.setNome(request.nome());
         leitor.setEmail(request.email());
+        leitor.setTelefone(request.telefone());
         leitor.setTipo(request.tipo());
         leitor.setEndereco(paraEndereco(request.endereco()));
     }

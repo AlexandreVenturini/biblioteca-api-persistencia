@@ -9,6 +9,7 @@ public record LeitorResponse(
         Long id,
         String nome,
         String email,
+        String telefone,
         TipoLeitor tipo,
         EnderecoResponse endereco,
         LocalDateTime criadoEm
@@ -19,6 +20,7 @@ public record LeitorResponse(
                 leitor.getId(),
                 leitor.getNome(),
                 leitor.getEmail(),
+                leitor.getTelefone(),
                 leitor.getTipo(),
                 EnderecoResponse.de(leitor.getEndereco()),
                 leitor.getCriadoEm()

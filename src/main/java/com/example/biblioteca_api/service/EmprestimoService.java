@@ -1,5 +1,6 @@
 package com.example.biblioteca_api.service;
 
+import com.example.biblioteca_api.dto.EmprestimoFiltro;
 import com.example.biblioteca_api.dto.EmprestimoRequest;
 import com.example.biblioteca_api.dto.EmprestimoResponse;
 import com.example.biblioteca_api.exception.ConflitoException;
@@ -10,9 +11,12 @@ import com.example.biblioteca_api.model.Livro;
 import com.example.biblioteca_api.model.StatusEmprestimo;
 import com.example.biblioteca_api.model.TipoLeitor;
 import com.example.biblioteca_api.repository.EmprestimoRepository;
+import com.example.biblioteca_api.repository.EmprestimoSpecifications;
 import com.example.biblioteca_api.repository.LeitorRepository;
 import com.example.biblioteca_api.repository.LivroRepository;
 import com.example.biblioteca_api.service.politica.PoliticaEmprestimo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +27,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -85,12 +88,9 @@ public class EmprestimoService {
         return EmprestimoResponse.de(emprestimoRepository.save(emprestimo));
     }
 
-    public List<EmprestimoResponse> listar(Long leitorId, Boolean ativos) {
-        return emprestimoRepository.findAll().stream()
-                .filter(emprestimo -> Objects.isNull(leitorId) || emprestimo.getLeitor().getId().equals(leitorId))
-                .filter(emprestimo -> !Boolean.TRUE.equals(ativos) || emprestimo.isAtivo())
-                .map(EmprestimoResponse::de)
-                .toList();
+    public Page<EmprestimoResponse> listar(EmprestimoFiltro filtro, Pageable pageable) {
+        return emprestimoRepository.findAll(EmprestimoSpecifications.comFiltro(filtro), pageable)
+                .map(EmprestimoResponse::de);
     }
 
     public EmprestimoResponse buscarPorId(Long id) {
@@ -115,16 +115,14 @@ public class EmprestimoService {
         return EmprestimoResponse.de(emprestimo);
     }
 
-    public List<EmprestimoResponse> listarAtrasados() {
+    public Page<EmprestimoResponse> listarAtrasados(Pageable pageable) {
         return emprestimoRepository.findByStatusAndDataPrevistaDevolucaoBefore(StatusEmprestimo.ATIVO,
-                        LocalDate.now(clock))
-                .stream()
-                .map(EmprestimoResponse::de)
-                .toList();
+                        LocalDate.now(clock), pageable)
+                .map(EmprestimoResponse::de);
     }
 
     private Emprestimo buscarEmprestimo(Long id) {
-        return emprestimoRepository.findById(id)
+        return emprestimoRepository.findDetalhadoById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Empréstimo", id));
     }
 }

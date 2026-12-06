@@ -69,11 +69,11 @@ public class EmprestimoService {
             throw new ConflitoException("O leitor " + leitor.getNome() + " atingiu o limite de "
                     + politica.limiteEmprestimos() + " empréstimos ativos");
         }
-        if (emprestimoRepository.countByLivroIdAndStatus(livro.getId(), StatusEmprestimo.ATIVO)
-                >= livro.getQuantidadeTotal()) {
+        if (!livro.possuiExemplarDisponivel()) {
             throw new ConflitoException("O livro " + livro.getTitulo() + " não possui exemplar disponível");
         }
 
+        livro.emprestarExemplar();
         Emprestimo emprestimo = new Emprestimo();
         emprestimo.setLivro(livro);
         emprestimo.setLeitor(leitor);
@@ -110,6 +110,7 @@ public class EmprestimoService {
         emprestimo.setDataDevolucao(hoje);
         emprestimo.setMulta(politica.calcularMulta(diasAtraso));
         emprestimo.setStatus(StatusEmprestimo.DEVOLVIDO);
+        emprestimo.getLivro().devolverExemplar();
 
         return EmprestimoResponse.de(emprestimo);
     }

@@ -1,6 +1,7 @@
 package com.example.biblioteca_api.dto;
 
 import com.example.biblioteca_api.model.TipoLeitor;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -14,9 +15,14 @@ public record LeitorRequest(
 
         @NotBlank(message = "O e-mail é obrigatório")
         @Email(message = "O e-mail deve ter um formato válido")
+        @Size(max = 120, message = "O e-mail deve ter no máximo 120 caracteres")
         String email,
 
         @NotNull(message = "O tipo é obrigatório (ALUNO ou PROFESSOR)")
-        TipoLeitor tipo
+        TipoLeitor tipo,
+
+        @NotNull(message = "O endereço é obrigatório")
+        @Valid
+        EnderecoRequest endereco
 ) {
 }
